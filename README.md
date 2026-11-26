@@ -256,3 +256,7 @@ This configuration is for a demo, not reliable production scheduling. Render's f
 After deployment, open the frontend service URL and choose **Continue as Local Demo User**. Emails use Ethereal test SMTP by default and are not delivered to real recipients. Google OAuth, Slack, and Elasticsearch are optional; search falls back to PostgreSQL when Elasticsearch is unavailable.
 
 The queue dashboard at `/admin/queues` requires a signed-in session. The API trusts Render's TLS proxy so secure demo-login cookies work.
+
+## 9. GitHub Pages frontend preview
+
+The `Deploy frontend to GitHub Pages` workflow publishes a static frontend preview at `https://poojay0231-dotcom.github.io/Reachlnbox/` when changes are pushed to `main`. GitHub Pages cannot run the Express API, PostgreSQL, Redis, or BullMQ worker, so login, scheduling, and other backend-dependent features are unavailable in this preview. Use the Render deployment above for a full-stack demo.
