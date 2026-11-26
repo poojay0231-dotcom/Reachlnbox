@@ -249,9 +249,9 @@ Open:
 
 ## 8. Deploy a public demo on Render
 
-The repository includes a Render Blueprint in `render.yaml`. Push the project to GitHub, create a new Blueprint from the repository in Render, and deploy the generated services. The Blueprint provisions the frontend, API, a separate background worker, PostgreSQL, and Redis. Render uses `backend/prisma/schema.postgresql.prisma`; keep its models and fields synchronized with the default SQLite schema used by local development. The worker uses a paid Render plan; review Render's current pricing before confirming the Blueprint.
+The repository includes a Render Blueprint in `render.yaml`. Push the project to GitHub, create a new Blueprint from the repository in Render, and deploy the generated services. The free Blueprint provisions the frontend, API with the BullMQ worker in the same service, PostgreSQL, and Redis. Render uses `backend/prisma/schema.postgresql.prisma`; keep its models and fields synchronized with the default SQLite schema used by local development.
 
-The Blueprint uses free-tier PostgreSQL and Redis for a short-lived demo. Render's free PostgreSQL database expires after 30 days, and free Redis data is not durable across restarts. Upgrade both datastores before relying on scheduled jobs or retaining demo data. The API and frontend free services can sleep when idle.
+This configuration is for a demo, not reliable production scheduling. Render's free API service can sleep after 15 minutes without inbound traffic, so the co-located worker pauses while the API sleeps. Free Redis data is not durable across restarts, and the free PostgreSQL database expires after 30 days. See [Render's free-plan limits](https://render.com/docs/free) before deploying.
 
 After deployment, open the frontend service URL and choose **Continue as Local Demo User**. Emails use Ethereal test SMTP by default and are not delivered to real recipients. Google OAuth, Slack, and Elasticsearch are optional; search falls back to PostgreSQL when Elasticsearch is unavailable.
 

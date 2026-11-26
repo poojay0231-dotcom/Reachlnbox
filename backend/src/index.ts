@@ -8,7 +8,7 @@ import { ExpressAdapter } from "@bull-board/express";
 import { config } from "./config";
 import prisma from "./config/database";
 import { ensureEmailIndex } from "./config/elasticsearch";
-import { emailQueue } from "./queue/emailQueue";
+import { createEmailWorker, emailQueue } from "./queue/emailQueue";
 import authRoutes, { sessionMiddleware, setupPassport } from "./routes/auth";
 import emailRoutes from "./routes/emails";
 import slackRoutes from "./routes/slack";
@@ -66,10 +66,36 @@ async function start() {
     await ensureEmailIndex();
     console.log("Elasticsearch ready");
 
-    app.listen(config.port, () => {
+    const emailWorker = process.env.RUN_EMAIL_WORKER === "true"
+      ? createEmailWorker()
+      : undefined;
+    const server = app.listen(config.port, () => {
       console.log(`Server running on port ${config.port}`);
       console.log(`BullMQ Dashboard: http://localhost:${config.port}/admin/queues`);
+      if (emailWorker) {
+        console.log("Email worker running in the API service");
+      }
     });
+
+    if (emailWorker) {
+      const shutdown = async (signal: string) => {
+        console.log(`${signal} received, shutting down API and worker...`);
+        try {
+          await new Promise<void>((resolve, reject) => {
+            server.close((error) => error ? reject(error) : resolve());
+          });
+          await emailWorker.close();
+          await prisma.$disconnect();
+          process.exit(0);
+        } catch (error) {
+          console.error("Failed to shut down API and worker:", error);
+          process.exit(1);
+        }
+      };
+
+      process.once("SIGTERM", () => { void shutdown("SIGTERM"); });
+      process.once("SIGINT", () => { void shutdown("SIGINT"); });
+    }
   } catch (error) {
     console.error("Failed to start server:", error);
     process.exit(1);
