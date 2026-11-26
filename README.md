@@ -1,6 +1,6 @@
 # ReachInbox Email Scheduler
 
-A local demo implementation of a production-style email scheduling app built for the ReachInbox assignment. The project combines a Next.js frontend, an Express + TypeScript backend, Prisma/PostgreSQL persistence, BullMQ + Redis scheduling, and Ethereal Email test SMTP.
+A local demo implementation of a production-style email scheduling app built for the ReachInbox assignment. The project combines a Next.js frontend, an Express + TypeScript backend, Prisma persistence (SQLite locally; PostgreSQL on Render), BullMQ + Redis scheduling, and Ethereal Email test SMTP.
 
 ## 1. Architecture Overview
 
@@ -12,7 +12,7 @@ A local demo implementation of a production-style email scheduling app built for
                                           │                             │
                                           ▼                             ▼
                                   ┌────────────────────┐     ┌────────────────────┐
-                                  │ PostgreSQL         │     │ Worker Processor    │
+                                  │ SQLite / PostgreSQL │     │ Worker Processor    │
                                   │ Prisma ORM         │     │ sends queued mails  │
                                   └────────────────────┘     └─────────┬──────────┘
                                                                         │
@@ -26,17 +26,17 @@ A local demo implementation of a production-style email scheduling app built for
 ### How scheduling works
 
 1. The frontend submits a batch of recipients, subject, body, start time, delay, and hourly limit.
-2. The backend validates the request and creates one `EmailJob` record per recipient in PostgreSQL.
+2. The backend validates the request and creates one `EmailJob` record per recipient in the database.
 3. Each recipient job is also queued in BullMQ with a delay calculated from the schedule and rate-limit rules.
 4. The BullMQ worker consumes queued jobs and sends them via Ethereal SMTP.
 5. The worker updates the job and batch status in the database after each send.
 
 ### How persistence on restart is handled
 
-- PostgreSQL stores the canonical state of jobs and batches.
+- The database stores the canonical state of jobs and batches.
 - Redis stores BullMQ job metadata and delayed jobs.
 - On worker restart, BullMQ resumes pending jobs from Redis.
-- The worker re-checks the job status in PostgreSQL before sending to avoid duplicate sends.
+- The worker re-checks the job status in the database before sending to avoid duplicate sends.
 - Already-sent jobs are skipped, which preserves idempotency.
 
 ### How rate limiting & concurrency are implemented
@@ -54,7 +54,7 @@ A local demo implementation of a production-style email scheduling app built for
 - Node.js 18+
 - npm
 - Redis 5+ (recommended: Redis 7/8)
-- PostgreSQL
+- PostgreSQL (optional for local development; Render uses it)
 - Optional: Docker Desktop if you want local infrastructure containers
 
 ### 1) Start infrastructure
@@ -124,7 +124,7 @@ Example values:
 ```env
 PORT=3001
 NODE_ENV=development
-DATABASE_URL="postgresql://scheduler_user:scheduler_password@localhost:5432/email_scheduler"
+DATABASE_URL="file:./dev.db"
 REDIS_HOST=127.0.0.1
 REDIS_PORT=6380
 ELASTICSEARCH_URL=http://localhost:9200
@@ -173,7 +173,7 @@ The project’s current local demo flow already verifies email sending through t
 |---------|--------|---------|
 | Express + TypeScript API | ✅ | REST API and middleware for app flow |
 | Email scheduling | ✅ | Queues delayed jobs for each recipient |
-| PostgreSQL persistence | ✅ | Stores jobs, batches, and related status |
+| Prisma persistence | ✅ | SQLite locally; PostgreSQL on Render |
 | BullMQ worker processing | ✅ | Sends queued emails asynchronously |
 | Redis-backed rate limiting | ✅ | Global and per-sender throttling |
 | Worker concurrency | ✅ | Parallel job processing via config |
@@ -246,3 +246,13 @@ Open:
 - The local demo login is the expected fallback when Google OAuth credentials are not configured.
 - BullMQ requires Redis 5+; the old Redis 3.0.504 instance on port `6379` must not be used for this app.
 - The working local configuration for this project is Redis on port `6380`.
+
+## 8. Deploy a public demo on Render
+
+The repository includes a Render Blueprint in `render.yaml`. Push the project to GitHub, create a new Blueprint from the repository in Render, and deploy the generated services. The Blueprint provisions the frontend, API, a separate background worker, PostgreSQL, and Redis. Render uses `backend/prisma/schema.postgresql.prisma`; keep its models and fields synchronized with the default SQLite schema used by local development. The worker uses a paid Render plan; review Render's current pricing before confirming the Blueprint.
+
+The Blueprint uses free-tier PostgreSQL and Redis for a short-lived demo. Render's free PostgreSQL database expires after 30 days, and free Redis data is not durable across restarts. Upgrade both datastores before relying on scheduled jobs or retaining demo data. The API and frontend free services can sleep when idle.
+
+After deployment, open the frontend service URL and choose **Continue as Local Demo User**. Emails use Ethereal test SMTP by default and are not delivered to real recipients. Google OAuth, Slack, and Elasticsearch are optional; search falls back to PostgreSQL when Elasticsearch is unavailable.
+
+The queue dashboard at `/admin/queues` requires a signed-in session. The API trusts Render's TLS proxy so secure demo-login cookies work.

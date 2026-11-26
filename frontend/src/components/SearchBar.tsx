@@ -6,11 +6,12 @@ import toast from "react-hot-toast";
 import type { EmailJob } from "@/types";
 
 interface SearchBarProps {
+  status: "scheduled" | "sent";
   onResults: (results: EmailJob[]) => void;
   onClear: () => void;
 }
 
-export default function SearchBar({ onResults, onClear }: SearchBarProps) {
+export default function SearchBar({ status, onResults, onClear }: SearchBarProps) {
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const [hasResults, setHasResults] = useState(false);
@@ -23,7 +24,10 @@ export default function SearchBar({ onResults, onClear }: SearchBarProps) {
 
     setSearching(true);
     try {
-      const results = await api.emails.search({ q: query.trim() });
+      const results = await api.emails.search({
+        q: query.trim(),
+        status: status === "scheduled" ? "scheduled" : "sent",
+      });
       setHasResults(true);
       onResults(results.hits as EmailJob[]);
       if (results.total === 0) {

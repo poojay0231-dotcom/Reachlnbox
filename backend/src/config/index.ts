@@ -1,13 +1,25 @@
 import dotenv from "dotenv";
 dotenv.config();
 
+const defaultRedisHost = process.env.REDIS_HOST || "localhost";
+
 export const config = {
   port: parseInt(process.env.PORT || "3001"),
   nodeEnv: process.env.NODE_ENV || "development",
   databaseUrl: process.env.DATABASE_URL!,
   redis: {
-    host: process.env.REDIS_HOST || "localhost",
-    port: parseInt(process.env.REDIS_PORT || "6379"),
+    url: process.env.REDIS_URL,
+    host: defaultRedisHost,
+    port: parseInt(process.env.REDIS_PORT || "6380"),
+  },
+  smtp: {
+    host: process.env.SMTP_HOST,
+    port: parseInt(process.env.SMTP_PORT || "587"),
+    secure: process.env.SMTP_SECURE === "true",
+    user: process.env.SMTP_USER,
+    pass: process.env.SMTP_PASS,
+    fromEmail: process.env.SMTP_FROM_EMAIL,
+    fromName: process.env.SMTP_FROM_NAME,
   },
   elasticsearch: {
     url: process.env.ELASTICSEARCH_URL || "http://localhost:9200",
@@ -26,6 +38,7 @@ export const config = {
     clientSecret: process.env.SLACK_CLIENT_SECRET,
     signingSecret: process.env.SLACK_SIGNING_SECRET,
     redirectUri: process.env.SLACK_REDIRECT_URI,
+    channel: process.env.SLACK_CHANNEL || "general",
   },
   rateLimiting: {
     maxPerHour: parseInt(process.env.MAX_EMAILS_PER_HOUR || "200"),

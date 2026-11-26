@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String      @id @default(uuid())
+  googleId          String?     @unique
+  email             String      @unique
+  name              String
+  avatar            String?
+  slackAccessToken  String?
+  slackRefreshToken String?
+  slackTeamId       String?
+  slackUserId       String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  emailBatches      EmailBatch[]
+  emailJobs         EmailJob[]
+}
+
+model EmailBatch {
+  id          String     @id @default(uuid())
+  userId      String
+  subject     String
+  body        String
+  startTime   DateTime
+  delayMs     Int        @default(2000)
+  hourlyLimit Int        @default(50)
+  totalEmails Int        @default(0)
+  sentCount   Int        @default(0)
+  failedCount Int        @default(0)
+  status      String     @default("pending")
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailJobs   EmailJob[]
+}
+
+model EmailJob {
+  id             String     @id @default(uuid())
+  batchId        String
+  userId         String
+  recipientEmail String
+  senderEmail    String     @default("scheduler@ethereal.email")
+  senderName     String?
+  subject        String
+  body           String
+  status         String     @default("scheduled")
+  bullmqJobId    String?
+  scheduledTime  DateTime
+  sentTime       DateTime?
+  errorMessage   String?
+  retryCount     Int        @default(0)
+  maxRetries     Int        @default(3)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  batch          EmailBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([scheduledTime])
+  @@index([recipientEmail])
+  @@index([batchId])
+}

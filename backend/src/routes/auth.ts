@@ -1,7 +1,7 @@
 import { Router, Request, Response } from "express";
 import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
-import session from "express-session";
+const session = require("express-session");
 import { config } from "../config";
 import { findOrCreateUser } from "../middleware/auth";
 import prisma from "../config/database";
@@ -85,6 +85,10 @@ router.get("/dev-login", async (req: Request, res: Response, next: any) => {
       avatar: undefined,
     });
 
+    const sessionData = req.session as any;
+    sessionData.userId = demoUser.id;
+    sessionData.user = demoUser;
+
     req.login(demoUser, (loginError) => {
       if (loginError) {
         return next(loginError);
@@ -116,7 +120,7 @@ router.get(
   }
 );
 
-router.get("/me", (req: Request, res: Response) => {
+router.get("/me", async (req: Request, res: Response) => {
   if (req.isAuthenticated()) {
     const user = req.user as any;
     res.json({
@@ -125,9 +129,25 @@ router.get("/me", (req: Request, res: Response) => {
       name: user.name,
       avatar: user.avatar,
     });
-  } else {
-    res.status(401).json({ error: "Not authenticated" });
+    return;
   }
+
+  const sessionData = req.session as any;
+  const userId = sessionData?.userId;
+  if (userId) {
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (user) {
+      res.json({
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        avatar: user.avatar,
+      });
+      return;
+    }
+  }
+
+  res.status(401).json({ error: "Not authenticated" });
 });
 
 router.post("/logout", (req: Request, res: Response) => {
@@ -136,7 +156,15 @@ router.post("/logout", (req: Request, res: Response) => {
       res.status(500).json({ error: "Logout failed" });
       return;
     }
-    res.json({ success: true });
+
+    req.session.destroy((destroyErr) => {
+      if (destroyErr) {
+        res.status(500).json({ error: "Logout failed" });
+        return;
+      }
+
+      res.json({ success: true });
+    });
   });
 });
 

@@ -12,8 +12,10 @@ import { emailQueue } from "./queue/emailQueue";
 import authRoutes, { sessionMiddleware, setupPassport } from "./routes/auth";
 import emailRoutes from "./routes/emails";
 import slackRoutes from "./routes/slack";
+import { isAuthenticated } from "./middleware/auth";
 
 const app = express();
+app.set("trust proxy", 1);
 
 // Middleware
 app.use(cors({
@@ -38,7 +40,7 @@ createBullBoard({
   serverAdapter,
 });
 
-app.use("/admin/queues", serverAdapter.getRouter());
+app.use("/admin/queues", isAuthenticated, serverAdapter.getRouter());
 
 // Routes
 app.use("/auth", authRoutes);

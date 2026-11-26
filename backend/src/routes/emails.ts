@@ -59,6 +59,7 @@ router.post("/schedule", isAuthenticated, async (req: Request, res: Response) =>
             userId: user.id,
             recipientEmail: recipient,
             senderEmail: body.senderEmail,
+            senderName: body.senderName,
             subject: body.subject,
             body: body.body,
             scheduledTime,
@@ -71,6 +72,8 @@ router.post("/schedule", isAuthenticated, async (req: Request, res: Response) =>
           recipient,
           body.subject,
           body.body,
+          body.senderName,
+          body.senderEmail,
           scheduledTime,
           batch.id,
           user.id
@@ -265,6 +268,11 @@ router.delete("/batch/:id", isAuthenticated, async (req: Request, res: Response)
     await prisma.emailJob.updateMany({
       where: { batchId: id, status: { in: ["scheduled", "queued", "rate_limited"] } },
       data: { status: "failed", errorMessage: "Cancelled by user" },
+    });
+
+    await prisma.emailBatch.update({
+      where: { id },
+      data: { status: "cancelled" },
     });
 
     res.json({ success: true });

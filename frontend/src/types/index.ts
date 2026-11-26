@@ -11,6 +11,7 @@ export interface EmailJob {
   userId: string;
   recipientEmail: string;
   senderEmail: string;
+  senderName?: string;
   subject: string;
   body: string;
   status: "scheduled" | "queued" | "sending" | "sent" | "failed" | "rate_limited";
@@ -35,7 +36,7 @@ export interface EmailBatch {
   totalEmails: number;
   sentCount: number;
   failedCount: number;
-  status: "pending" | "processing" | "completed" | "paused";
+  status: "pending" | "processing" | "completed" | "paused" | "cancelled";
   createdAt: string;
   _count?: { emailJobs: number };
 }

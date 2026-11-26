@@ -64,7 +64,7 @@ export async function sendSlackRateLimitNotification(
         Authorization: `Bearer ${accessToken}`,
       },
       body: JSON.stringify({
-        channel: "general",
+        channel: config.slack.channel,
         ...message,
       }),
     });

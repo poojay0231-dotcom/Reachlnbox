@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
@@ -49,6 +49,7 @@ model EmailJob {
   userId         String
   recipientEmail String
   senderEmail    String    @default("scheduler@ethereal.email")
+  senderName     String?
   subject        String
   body           String
   status         String    @default("scheduled")

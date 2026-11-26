@@ -45,6 +45,8 @@ export async function scheduleEmailJob(
   recipientEmail: string,
   subject: string,
   body: string,
+  senderName: string | undefined,
+  senderEmail: string,
   scheduledTime: Date,
   batchId: string,
   userId: string
@@ -70,6 +72,8 @@ export async function scheduleEmailJob(
       recipientEmail,
       subject,
       body,
+      senderName,
+      senderEmail,
       batchId,
       userId,
     },

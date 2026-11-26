@@ -116,6 +116,7 @@ export default function DashboardPage() {
           {(activeTab === "scheduled" || activeTab === "sent") && (
             <div className="mb-4">
               <SearchBar
+                status={activeTab}
                 onResults={setSearchResults}
                 onClear={() => setSearchResults(null)}
               />

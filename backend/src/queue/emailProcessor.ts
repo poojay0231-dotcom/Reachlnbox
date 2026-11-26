@@ -11,6 +11,8 @@ interface EmailJobData {
   recipientEmail: string;
   subject: string;
   body: string;
+  senderName?: string;
+  senderEmail: string;
   batchId: string;
   userId: string;
 }
@@ -88,7 +90,13 @@ export async function processEmailJob(job: Job<EmailJobData>): Promise<any> {
   });
 
   try {
-    const result = await sendEmail(recipientEmail, subject, body);
+    const result = await sendEmail(
+      recipientEmail,
+      subject,
+      body,
+      emailJob.senderName || undefined,
+      emailJob.senderEmail
+    );
 
     const sentTime = new Date();
 

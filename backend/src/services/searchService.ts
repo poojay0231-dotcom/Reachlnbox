@@ -14,6 +14,7 @@ export interface SearchEmailsParams {
 }
 
 import esClient from "../config/elasticsearch";
+import prisma from "../config/database";
 
 export async function searchEmails(params: SearchEmailsParams) {
   const {
@@ -92,6 +93,40 @@ export async function searchEmails(params: SearchEmailsParams) {
     };
   } catch (error) {
     console.warn("Elasticsearch search failed, falling back:", (error as Error).message);
-    return { total: 0, hits: [] };
+    const statuses = status === "scheduled"
+      ? ["scheduled", "queued", "rate_limited"]
+      : status === "sent"
+        ? ["sent", "failed"]
+        : status
+          ? [status]
+          : undefined;
+    const textFilter = query
+      ? {
+          OR: [
+            { subject: { contains: query } },
+            { body: { contains: query } },
+            { recipientEmail: { contains: query } },
+            { senderEmail: { contains: query } },
+          ],
+        }
+      : {};
+    const where = {
+      ...(userId ? { userId } : {}),
+      ...(statuses ? { status: { in: statuses } } : {}),
+      ...(recipientEmail ? { recipientEmail } : {}),
+      ...(senderEmail ? { senderEmail } : {}),
+      ...(batchId ? { batchId } : {}),
+      ...textFilter,
+    };
+    const [hits, total] = await Promise.all([
+      prisma.emailJob.findMany({
+        where,
+        orderBy: { [sortBy]: sortOrder },
+        skip: from,
+        take: size,
+      }),
+      prisma.emailJob.count({ where }),
+    ]);
+    return { total, hits };
   }
 }
